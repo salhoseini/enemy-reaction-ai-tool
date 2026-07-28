@@ -1,0 +1,214 @@
+Based on the description I provided, give me your thoughts on the project.
+Is LLM a good approach to this problem?
+Are there projects/tools out there which target the same problem?
+
+Ask me any questions you need.
+
+Identified missing context and prepared clarifying questions
+Identified missing context and prepared clarifying questions
+
+I don't actually have a project description from you yet — this looks like the start of our conversation, so nothing's come through about what you're building.
+
+Could you share:
+
+What problem you're trying to solve, and for whom
+What you've considered so far (if anything) in terms of approach
+Any constraints that matter (latency, cost, data privacy, scale, accuracy requirements)
+
+Once I have that, I can give you a real opinion on whether LLMs are the right tool (vs. e.g. rules-based systems, classical ML, retrieval-only, etc.) and point you to comparable projects or tools already out there.
+
+This project aims to create and manage an AI Unity Editor tool. The tool is used to hand off the AI behavior of the Enemy to an LLM AI instead of scripting code.
+
+Orchestrated comprehensive response framework for AI tool development
+Orchestrated comprehensive response framework for AI tool development
+
+Good context. Here's my honest take, plus a few questions to sharpen it.
+
+Is an LLM the right tool for enemy combat behavior specifically?
+
+Mostly no, at least not by itself — and this is worth being clear-eyed about before you build the tool:
+
+Where LLMs struggle for enemy AI:
+
+Latency. Enemies need to react in milliseconds to stay believable and fair. Even fast API calls run 100ms–2s+; local small models are faster but still not frame-time. Nobody wants an enemy that "thinks" for a second before dodging a bullet.
+Determinism & balance. Combat design relies on tunable, testable, repeatable behavior. An LLM's outputs are probabilistic — hard to balance, hard to QA, hard to guarantee "this enemy never walks off a cliff" or "this boss always uses ability X below 20% HP."
+Cost at scale. If you have 30 enemies on screen making decisions every second, that's a lot of tokens/hardware, for a system whose job is basically "pick from N tactical actions."
+Precision. Low-level combat logic (aim, pathing, timing, hit-reaction) is inherently numeric/spatial — LLMs are the wrong representation for that, code and math are the right one.
+
+Where LLMs genuinely add something:
+
+High-level tactical/strategic layer — an LLM (or lighter model) deciding goals ("flank," "retreat and regroup," "focus the healer") rather than execution. This is basically an LLM sitting on top of a GOAP/utility AI/behavior tree, occasionally re-weighting priorities.
+Personality/dialogue/barks layered onto enemies (taunts, adaptive commentary) — this is the part the industry has actually shipped (NVIDIA ACE, Convai, Inworld are all in this dialogue/personality lane, per LLM-powered characters that generate unique dialogue responses, maintain conversation context, and adapt personality based on player relationship history, not combat decision-making). 
+SolidAITech
+Authoring-time, not runtime — using the LLM inside the editor to generate/tune behavior trees, GOAP configs, or C# scripts from natural-language descriptions, which then run as normal deterministic code at runtime. This sidesteps almost all the runtime problems above while still being "AI-authored behavior."
+Rare/expensive decisions — a boss picking its next major phase transition once every 10–30 seconds is a fine use case; that's infrequent enough that latency/cost stop mattering.
+
+My honest recommendation: the strongest version of your tool is probably a hybrid — LLM as a design-time or high-level strategic layer, with classical game AI (behavior trees, GOAP, utility AI) doing the actual moment-to-moment execution. A pure "LLM replaces the enemy's brain every frame" approach is the version that tends to fail or feel laggy, and that matches what teams shipping this in 2026 are running into — LLM NPC systems in 2026 still feel slightly "laggy" compared to scripted dialogue, and that's just for talking, not fighting. 
+SolidAITech
+
+What's already out there
+Unity ML-Agents — the "real" alternative approach: train enemy behavior via reinforcement learning instead of hand-scripting or LLM-prompting. It solves a harder problem — agents that learn through training rather than follow hand-authored logic trees. Worth knowing about as the non-LLM "AI" answer to the same pitch. 
+Vagon
+Convai / Inworld — the leading conversational-NPC platforms (memory, voice, dialogue), the names that come up when the goal is conversational NPCs, voice interaction, memory, and characters that respond in ways that feel more dynamic than traditional dialogue systems. Not combat-focused, but closest analog for "hand off character behavior to an LLM in Unity." 
+Vagon
+LLMUnity — an open-source project for local LLM inference inside Unity, aimed at devs who want local inference, privacy, or reducing dependence on hosted AI services. 
+Vagon
+NVIDIA ACE — local small LLMs running on player GPU — fast but requires powerful hardware, part of the commercial push toward on-device NPC AI. 
+SolidAITech
+GitHub ecosystem — there are existing repos combining Unity + LLMs for characters (Create characters in Unity with LLMs), plus separate GOAP-for-Unity tools and classic state-machine/behavior-tree enemy AI assets — these last ones are what most shipped "enemy AI" still actually uses. 
+GitHub
+Classical baseline — nearly all shipped enemy AI (the article name-checks F.E.A.R.'s tactical squad AI and Halo's coordinated enemies as gold standards) is GOAP, behavior trees, or utility AI — worth explicitly positioning your tool against, since that's the bar players/designers compare to.
+Questions to sharpen my answer
+Is the enemy AI meant for combat/action gameplay, or more social-sim/stealth/dialogue-adjacent behavior (where LLM latency matters much less)?
+Do you want the LLM running at runtime (live decisions during play) or at design/editor time (generating behavior configs/scripts that then run as normal code)?
+Is this targeting indie/solo devs as a workflow tool, or is it more of a research/experimental exploration of LLM-driven agents?
+
+The idea is not just let AI do the game combat in runtime.
+The idea at a high level is this:
+1- This is an editor tool.
+2- The editor tool spawns the "Room" that the enemy NPC will spawn in.
+3- Based on the NPCs position in the world, the tool creates a json file representing the NPC positional data and its relation too all the objects in the room (Desk, Trash can, column, door, window, etc.) and their transform data (position, rotation, scale, bounding box, etc.)
+4- The json file is sent to the LLM (whether local or external but most likely local)
+5- Based on the json data, the LLM returns another json file that contains all the ways the enemy NPC can use the objects in the room as cover/escape locations in response to the player entering the room.
+6- this data is then stored in an ScriptableObject.
+7- On runtime, when the player enters the room, the Enemy NPC uses the json file to respond to the player
+
+I am aiming to create a sellable tool and learn about using AI in the process
+
+Show more
+Validated industry-standard approaches for informed response
+Validated industry-standard approaches for informed response
+
+This is a much better-designed pitch than "LLM plays the enemy live" — moving the LLM to editor/design-time and baking output into a ScriptableObject sidesteps most of the runtime problems I raised earlier (latency, determinism, cost). Good instinct. Here's my honest read.
+
+Is the LLM doing the right job here?
+
+The specific task you've given it — spatial/geometric reasoning over raw transform and bounding-box numbers to determine valid cover — is actually the part I'd push back on. This is a well-solved problem in game AI, and it's solved with geometry, not language models:
+
+Classic cover-point generation (Killzone, Gears of War, F.E.A.R.-style AI) works by raycasting from candidate points around obstacle edges to the player's likely positions, checking line-of-sight occlusion, checking navmesh reachability, and scoring by distance/exposure. This is deterministic, cheap, and precise.
+Unity's NavMesh represents the pathfinding graph with vertices connected by edges, and this kind of edge/geometry data is exactly what you'd walk to find corners and occluders — no LLM needed to determine "is this bounding box tall enough to block line of sight." 
+Kodeco
+LLMs are notoriously unreliable at precise numeric/spatial reasoning. Fed a JSON blob of positions, rotations, and bounding boxes, an LLM can plausibly hallucinate a cover point that's actually inside a wall, doesn't block line-of-sight, or references an object slightly wrong. You will want validation either way, and once you're building that validation layer (raycast/occlusion checks against every proposed point), you've basically rebuilt the deterministic system that could have generated the cover points correctly in the first place.
+
+So my honest opinion: use procedural geometry to compute the actual valid cover points (raycasting/occlusion/navmesh — fast, reliable, and this is a solved problem you can lean on). Use the LLM for the layer above that — the part that's genuinely hard to hand-author and where language models are actually good:
+
+Tagging/semantic reasoning about objects ("desk = partial cover, blocks lower body only," "trash can = too small for full cover," "column = full cover, good for peek-and-shoot")
+Sequencing and prioritizing cover into a tactic ("retreat to column, then flank via door B") rather than just a list of valid points
+Generating behavioral variety per enemy/personality — an aggressive enemy's LLM-authored plan differs from a cautious one, using the same underlying valid-cover-point data
+Producing human-readable rationale a designer can review/edit in the ScriptableObject inspector before shipping (this is a real selling point — "AI suggests, human approves")
+
+That reframe — geometry computes what's possible, LLM decides what's smart/interesting — is more reliable, cheaper to run, and honestly more defensible to a buyer who asks "why not just use raycasting for this."
+
+Comparable projects/tools
+Procedural cover generation is the direct prior art for step 3–5 of your pipeline — it's a solved, published technique (GDC talks, Killzone 2's cover system, countless "Cover Shooter" Unity assets). Worth studying so your tool's value-add is clearly on top of this, not reinventing it worse.
+Promethean AI is the closest conceptual comp: an editor-integrated AI assistant that reasons over scene data and proposes placements/content for a human to approve — same "AI-in-editor, human-in-the-loop, baked output" philosophy, just for level dressing rather than enemy tactics.
+Unity ML-Agents remains the alternative technical approach for "smart enemy behavior" via trained RL rather than prompted LLM — worth knowing so you can articulate why yours is different (interpretable, editable, no training required, designer-facing).
+LLM4Game/agent research (Voyager-style agents, GOAP+LLM hybrids) increasingly uses this same pattern — LLM for high-level planning, classical systems for execution — which validates the architecture direction you're already leaning toward.
+A few questions that'll shape the design
+Do you want the LLM's output validated/auto-corrected against real geometry (raycast checks) before it's baked into the ScriptableObject, or is designer review the only quality gate?
+Local model — do you have a specific one in mind (Llama/Mistral class via something like LLMUnity), and how tolerant is your target buyer of setup friction (downloading a local model) vs. hitting a cloud API at edit-time (fine, since it's not runtime)?
+Is the sellable unit "cover/escape tactics" specifically, or do you see this JSON-scene-to-tactics pipeline generalizing to other behaviors later (patrol routes, ambush points, group flanking)?
+
+Two answer your questions:
+1 - Yes its better for it to be validated.
+2 - I know very little about local models and how they work so I'm open to suggestions. At first I was thinking of API calls and we limit the number of calls for cost management.
+3 - I will start with cover/escape and if I see the system is expandable I will try with other behaviours.
+
+Your suggestions about what would be better to hand off to the LLM, can you walk me through a sequence of events, from the editor tool to calculating points by raycasting to what then is sent to LLM, what is received back, etc.
+
+Architected end-to-end pipeline from editor tool through LLM integration and storage
+Architected end-to-end pipeline from editor tool through LLM integration and storage
+
+Here's a concrete pipeline, with the key design decision being: the LLM never invents coordinates — it only reasons over and selects from a pre-validated candidate list. That's what keeps it reliable.
+
+Stage 1 — Procedural candidate generation (no LLM yet)
+
+This happens entirely in C#, triggered by an editor button.
+
+Scan the room. Iterate all objects tagged/layered as "interactable geometry" (desk, column, trash can, etc.), pull transform + bounding box (Renderer.bounds or a Collider).
+Generate candidate cover points around each object. For each obstacle, sample points around its perimeter (e.g., every 45–90° around the bounding box edge, offset outward by the NPC's capsule radius). This is standard practice — same idea used in Killzone-style cover systems.
+Validate each candidate point:
+Is it on the NavMesh (NavMesh.SamplePosition)?
+Raycast from the point toward a representative set of "player entry positions" (usually the door(s)) — does the obstacle actually occlude line-of-sight? If yes → it's real cover.
+Raycast to check the point isn't inside another object or outside room bounds.
+Score/tag each surviving point with objective data your code can compute: distance to nearest door, exposure angle, cover height (full/partial — e.g., raycast at knee-height vs. head-height to see what's blocked), distance to other cover points (for chaining/flanking).
+
+Output of this stage: a clean list of validated, numbered candidate points, each with factual metadata. No LLM involved yet — this is the part that has to be bulletproof, so it's 100% deterministic code.
+
+json
+{
+  "room_id": "office_01",
+  "entry_points": [{"id": "door_A", "position": [0,0,5]}],
+  "cover_candidates": [
+    {
+      "id": "cover_01",
+      "position": [2.1, 0, 3.4],
+      "anchor_object": "Desk_03",
+      "cover_type": "partial_low",
+      "blocks_los_from": ["door_A"],
+      "exposure_angle_deg": 40,
+      "distance_to_door_A": 4.2,
+      "nearby_cover": ["cover_02", "cover_05"]
+    },
+    {
+      "id": "cover_02",
+      "position": [-1.5, 0, 2.0],
+      "anchor_object": "Column_01",
+      "cover_type": "full",
+      "blocks_los_from": ["door_A"],
+      "exposure_angle_deg": 10,
+      "distance_to_door_A": 3.1,
+      "nearby_cover": ["cover_01"]
+    }
+  ]
+}
+Stage 2 — Build the LLM request
+
+Send the candidate list (not raw scene geometry) plus whatever design intent you want it to reason about — enemy personality/archetype, difficulty, room "mood."
+
+json
+{
+  "npc_archetype": "aggressive_flanker",
+  "room_summary": "small office, one entry door, moderate cover density",
+  "cover_candidates": [ /* the validated list above, ids only need enough context */ ]
+}
+
+Prompt instructs the LLM explicitly: "You may only reference cover_ids from the provided list. Do not invent positions. Return a prioritized tactical sequence." This constraint is the whole trick — it turns a geometry problem (bad for LLMs) into a selection/reasoning problem (good for LLMs).
+
+Stage 3 — LLM response
+json
+{
+  "tactic_name": "flank_and_suppress",
+  "sequence": [
+    {"step": 1, "cover_id": "cover_02", "reason": "full cover, close to entry, ambush position"},
+    {"step": 2, "cover_id": "cover_01", "reason": "partial cover, lateral movement to flank player"}
+  ],
+  "fallback_cover_id": "cover_02",
+  "notes": "Prioritizes aggressive repositioning over camping."
+}
+Stage 4 — Validation pass (critical, and cheap since it's just lookups)
+
+Before anything touches a ScriptableObject:
+
+Every cover_id referenced must exist in the original candidate list (reject/regenerate if not — pure string matching, no re-raycasting needed since you already validated these points in Stage 1).
+Schema check (required fields present, correct types).
+Optional: sanity thresholds (e.g., reject a sequence where every step is the same point, or flag if fallback_cover_id is missing).
+
+Since the LLM can only reference IDs from an already-geometrically-validated set, this validation is trivial and fast — you're not re-doing physics, just checking references resolve. This is the payoff of the "LLM selects, doesn't invent" constraint.
+
+Stage 5 — Bake to ScriptableObject
+
+Store the resolved tactic (with full position data pulled back from the candidate list by ID) so runtime never needs the LLM, the JSON, or any inference at all — just data lookups.
+
+Stage 6 — Runtime
+
+Enemy's behavior tree/state machine reads the ScriptableObject like any other designer-authored data: "on player-enters-room, execute tactic sequence." Completely deterministic, testable, no dependency on network/model availability at play time.
+
+On local vs. API — one thing to flag for the sellable tool part specifically
+
+Since this runs at edit-time, not runtime, either works technically — call volume is naturally tiny (once per room, not per-frame), so cost-per-call isn't really the risk. The real question is whose API key gets billed once you sell this:
+
+If a customer runs your tool and it calls an LLM API, that call needs their key, not yours — otherwise every sale becomes an ongoing cost to you. This is the standard pattern in existing Unity AI assets (LLMUnity, Convai, etc.): the asset ships as a wrapper, and the end user supplies their own API key or runs a bundled local model.
+Local model avoids this entirely (no key management, no per-customer cost, works offline) at the price of asking your customer to download a model file and accept slower/lower-quality inference on their machine. Given this is editor-time reasoning over a fairly narrow, structured task (not open-ended chat), a local model is plausibly good enough here — you're not asking it for creative writing, you're asking it to rank/sequence items from a list, which smaller models handle reasonably well.
+
+Given you're early and mainly learning, I'd suggest prototyping with an API (fast iteration, best quality, easiest to debug prompts) and treating "local model support" as a v2 feature once the pipeline and prompt are proven — the JSON-in/JSON-out contract you're building doesn't care which one is on the other end, so switching later is a swap, not a redesign.
