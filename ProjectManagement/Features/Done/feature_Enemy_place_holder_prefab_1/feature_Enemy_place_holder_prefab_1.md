@@ -29,3 +29,27 @@ approved: true
 - The enemy stops at the configured distance from the target and keeps facing it. If the target moves away, the enemy follows and stops at the same distance again.
 - The search radius, target layers, turn speed and stopping distance can be changed in the Inspector, on the base prefab or per variant.
 - With no target in range, the enemy stands still and the Console shows no errors.
+
+## How to Test
+
+The behaviour has not been run in Play mode yet; only the build and code reviews were done.
+
+1. Create a new scene with a Plane as the floor and a few Cubes on it as obstacles. Add an empty game object with a `NavMeshSurface` component and press **Bake**. The blue NavMesh covers the floor, with holes around the cubes.
+2. Drag `Assets/Upstairs Studio/Runtime/Prefabs/Enemy.prefab` onto the floor. You should see a red capsule standing on the floor, with a dark visor on its forward (blue arrow) side. The meshes are under the `Visuals` child.
+3. Press Play without a target. The enemy stands still, stays on the floor, and the Console shows no errors.
+4. Stop, then add a Capsule on the floor, about 8 m from the enemy and behind an obstacle. Set its layer to `Player`. Add it after the bake, so that it makes no hole in the NavMesh.
+5. Press Play. The enemy turns to the capsule, walks around the obstacle and stops 2 m from the capsule's center (it also stops at 2 m if an obstacle is still in between).
+6. In the Scene view, move the capsule around. The enemy keeps facing it, follows when it is more than 2 m away, and stops at 2 m again.
+7. Move the capsule more than 10 m away, or delete it. The enemy stops, without errors.
+8. Move the capsule to a separate floor that isn't connected on the NavMesh, within 10 m. The enemy faces it but doesn't move, without errors.
+9. Place a Cube with a Rigidbody in the enemy's way after baking. The enemy pushes it instead of passing through it.
+10. Right-click the prefab and choose **Create > Prefab Variant**. In the variant, change the search radius, target layers and turn speed on `EnemyTargeting`, the stopping distance on `EnemyMovement`, and the meshes under `Visuals`. The changes apply only to the variant.
+
+If you test in `DemoScene` or with `Room1`: the `NPC` capsule in `Room1` is on the `Player` layer, so the enemy treats it as a target.
+
+## Should Fix
+
+- `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Runtime/Scripts/EnemyMovement.cs:47`: if the target is lost while the enemy crosses an off-mesh link, its path is reset halfway. Check `isOnOffMeshLink` before checking for a missing target.
+- `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Runtime/Scripts/EnemyMovement.cs:16`: the tooltip, and `Docs/architecture/enemy.md`, say the stopping distance is measured from the center of the target. It is measured from the bottom center of the target's bounds to the enemy's feet.
+- `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Runtime/Scripts/EnemyTargeting.cs:80`: the nearest target is measured to the bounding box of a collider, not to its surface, so a rotated or long collider can win from a nearer one. Use `Collider.ClosestPoint` where it is supported.
+- `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Runtime/Scripts/EnemyTargeting.cs:31`: the `Player` default is only set when the component is added in the Inspector. With `AddComponent` from code, or in a project without a `Player` layer, the mask is empty and no target is found. Mention this in the tooltip or in `Docs/architecture/enemy.md`.
