@@ -13,8 +13,10 @@ The Unity project is in `NPC_AI_Driven_Reaction_System`. The code of the tool is
 ```mermaid
 graph LR
     subgraph Enemy
-        EnemyTargeting
+        EnemyMovement --> EnemyTargeting
     end
+    EnemyMovement --> NavMeshAgent
+    EnemyMovement --> NavMesh[Unity NavMesh]
     EnemyTargeting --> Physics[Unity Physics]
     EnemyTargeting --> NavMeshAgent[Unity NavMeshAgent]
 ```
