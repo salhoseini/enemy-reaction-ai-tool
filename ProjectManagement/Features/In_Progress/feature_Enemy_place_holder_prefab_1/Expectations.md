@@ -35,3 +35,10 @@
 - When the target moves further away, the enemy follows and stops at the same distance again.
 - When the target is lost, or can't be reached, the enemy stops and no errors are logged.
 - When the enemy is not on a NavMesh, no errors are logged by the component.
+
+## Task 5: Keep the enemy out of the NavMesh bake
+
+- Baking a NavMeshSurface while the enemy is in the scene leaves no hole at the enemy's position, with both render meshes and physics colliders as the bake geometry.
+- The exclusion is set on the prefab root and applies to all its children and all agent types, so visuals replaced in a variant are excluded too.
+- The exclusion is part of the prefab, so no setup per scene or per NavMeshSurface is needed.
+- Other objects in the scene are still included in the bake.

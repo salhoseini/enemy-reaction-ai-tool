@@ -18,6 +18,7 @@ approved: true
 - Add physics and NavMesh movement to the prefab root: a capsule collider and a kinematic Rigidbody that match the size of the visual capsule, and a NavMeshAgent for the existing Humanoid agent type (radius 0.5, height 2). The enemy stands on the floor without sinking or falling through, moves only on the NavMesh, and is solid to obstacle objects. Movement goes through the NavMeshAgent only, so that it and the physics don't fight over the position.
 - Add a component to the prefab that finds a target and rotates the enemy to face it. It picks the nearest collider within a configurable search radius and on a configurable layer mask (default: the existing `Player` layer), and ignores the enemy's own colliders. The enemy turns around the vertical axis only, at a configurable speed. Without a target it does nothing and logs no errors.
 - Add movement towards the found target, using the NavMeshAgent. The stopping distance (the X in the description) is editable in the Inspector. The enemy stops at that distance, keeps facing the target, and follows again when the target moves further away. If the target is lost or can't be reached, it stops without errors.
+- Keep the enemy out of the NavMesh bake. When the enemy is in the scene while a NavMesh surface is baked, it currently leaves a hole in the NavMesh where there is no obstacle. The enemy and all its children, including visuals replaced in a variant, must be ignored by the bake.
 
 ## Expected Behaviour
 
