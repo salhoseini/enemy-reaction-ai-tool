@@ -33,7 +33,16 @@ approved: true
 
 ## How to Test
 
-The behaviour has not been run in Play mode yet; only the build and code reviews were done.
+For this rework, only the build and code reviews were done. No NavMesh was baked and nothing was run in Play mode.
+
+To check that the enemy no longer makes a hole in the NavMesh:
+
+1. Open `Assets/Upstairs Studio/Examples/DemoScene.unity`. Its saved NavMesh was baked before the fix, so it can still show the old hole.
+2. Select the game object with the `NavMeshSurface` (named `GameObject`) and press **Bake** with the enemy in the scene. There is no hole under the enemy, and the holes around the `Obs` cubes are still there. The `Capsule` target still makes its own hole, because it isn't an enemy.
+3. Move the enemy, set **Use Geometry** on the `NavMeshSurface` to **Physics Colliders** and bake again. There is still no hole under the enemy. Set it back to **Render Meshes** afterwards.
+4. Bake once more, then save and commit the scene and its NavMesh.
+
+To check the whole feature:
 
 1. Create a new scene with a Plane as the floor and a few Cubes on it as obstacles. Add an empty game object with a `NavMeshSurface` component and press **Bake**. The blue NavMesh covers the floor, with holes around the cubes.
 2. Drag `Assets/Upstairs Studio/Runtime/Prefabs/Enemy.prefab` onto the floor. You should see a red capsule standing on the floor, with a dark visor on its forward (blue arrow) side. The meshes are under the `Visuals` child.
@@ -54,3 +63,6 @@ If you test in `DemoScene` or with `Room1`: the `NPC` capsule in `Room1` is on t
 - `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Runtime/Scripts/EnemyMovement.cs:16`: the tooltip, and `Docs/architecture/enemy.md`, say the stopping distance is measured from the center of the target. It is measured from the bottom center of the target's bounds to the enemy's feet.
 - `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Runtime/Scripts/EnemyTargeting.cs:80`: the nearest target is measured to the bounding box of a collider, not to its surface, so a rotated or long collider can win from a nearer one. Use `Collider.ClosestPoint` where it is supported.
 - `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Runtime/Scripts/EnemyTargeting.cs:31`: the `Player` default is only set when the component is added in the Inspector. With `AddComponent` from code, or in a project without a `Player` layer, the mask is empty and no target is found. Mention this in the tooltip or in `Docs/architecture/enemy.md`.
+- `NPC_AI_Driven_Reaction_System/Assets/Upstairs Studio/Examples/DemoScene.unity:369`: the saved NavMesh was baked before the enemy was excluded from bakes. Bake it again and commit the result.
+- `Docs/architecture/enemy.md:17`: mention the two cases in which a variant's visuals are still baked: the enemy root is on a layer that the surface excludes while the visuals are on an included one, or the visuals have a `NavMeshModifier` of their own.
+- `Docs/architecture/enemy.md:17`: mention that the prefab needs the `com.unity.ai.navigation` package. Without it, the `NavMeshModifier` is a missing script and the hole returns.
