@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3250968174035286419}
   - component: {fileID: 5817420639175043862}
   - component: {fileID: 7469135028641957203}
+  - component: {fileID: 2086493715824063597}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -107,6 +108,23 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!114 &2086493715824063597
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4150837261945720318}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94d3b7e6f21c4a80b5684ec9d70a1f3b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  searchRadius: 10
+  targetLayers:
+    serializedVersion: 2
+    m_Bits: 512
+  turnSpeed: 360
 --- !u!1 &7305194826630152879
 GameObject:
   m_ObjectHideFlags: 0
