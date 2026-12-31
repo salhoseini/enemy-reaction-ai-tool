@@ -6,7 +6,7 @@ The base template for enemies: `Assets/Upstairs Studio/Runtime/Prefabs/Enemy.pre
 
 ```mermaid
 graph TD
-    Enemy["Enemy (root, pivot at the feet)<br/>CapsuleCollider, kinematic Rigidbody, NavMeshAgent,<br/>EnemyTargeting, EnemyMovement"]
+    Enemy["Enemy (root, pivot at the feet)<br/>CapsuleCollider, kinematic Rigidbody, NavMeshAgent,<br/>EnemyTargeting, EnemyMovement, NavMeshModifier"]
     Enemy --> Visuals
     Visuals --> Body["Body (capsule mesh)"]
     Visuals --> Visor["Visor (shows forward, +Z)"]
@@ -14,6 +14,7 @@ graph TD
 
 - The root holds all gameplay components. `Visuals` holds only meshes, so a variant can replace them without touching the root.
 - Only the `NavMeshAgent` changes the position. The Rigidbody is kinematic, so other physics objects collide with the enemy without moving it.
+- The `NavMeshModifier` removes the enemy and all its children from NavMesh bakes. Without it, the meshes under `Visuals` leave a hole in the NavMesh, because a `NavMeshSurface` only ignores the geometry on the same game object as the `NavMeshAgent`.
 
 ## Components
 
