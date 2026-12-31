@@ -9,6 +9,7 @@ description: |-
   3- Collide with obstacle objects.
   4- Find a target and rotate to face it
   5- Move towards the object and stop at X distance from the object.
+approved: true
 ---
 
 ## Tasks
